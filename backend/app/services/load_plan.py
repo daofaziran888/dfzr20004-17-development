@@ -17,7 +17,7 @@ class LoadPlanService(BaseModuleService):
     ACTION_RULES = {"确认配载": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = []
 
-    REF_FIELDS = ["voyage_id", "cargo_manifest_id"]
+    REF_FIELDS = ["voyage_id", "cargo_manifest_id", "stow_receipt_id"]
 
     def get_cargo_manifest(self, plan_id: int) -> dict[str, Any] | None:
         """获取配载方案关联的运单。"""

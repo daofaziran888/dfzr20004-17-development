@@ -6,6 +6,12 @@ from typing import Any
 from app.store import store
 
 
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().casefold() in {"1", "true", "yes", "y", "是", "有", "on"}
+
+
 class BaseModuleService:
     MODULE = ""
     ENTITY = ""
@@ -15,6 +21,8 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     REF_FIELDS: list[str] = []
+    # 业务开关字段（如海关封签、可拆配）：不是列表列，但登记/修改时要原样保留。
+    FLAG_FIELDS: list[str] = []
 
     def list_entries(
         self,
@@ -54,6 +62,13 @@ class BaseModuleService:
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
+        # 业务开关字段原样写入，缺省时给安全默认值
+        for field in self.FLAG_FIELDS:
+            raw = values.get(field)
+            if raw is None or (isinstance(raw, str) and not raw.strip()):
+                entry.setdefault(field, field == "可拆配")
+                continue
+            entry[field] = raw if isinstance(raw, bool) else _as_bool(raw)
         # 跨模块引用字段也写入
         for field in self.REF_FIELDS:
             if field in values:

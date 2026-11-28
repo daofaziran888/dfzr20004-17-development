@@ -70,12 +70,31 @@
       </tbody>
     </table>
 
+    <!-- 货物运单页：批量装载拆配与回执 -->
+    <BatchStowPanel v-if="meta.key === 'cargo_manifest'" :rows="rows" @changed="reload" />
+
+    <!-- 配载方案页：按关联回执逐票校验 -->
+    <LoadPlanVerifyPanel v-if="meta.key === 'load_plan'" :rows="rows" />
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
         <label v-for="field in meta.fields" :key="field" class="create-field">
           <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" required />
+          <select
+            v-if="flagFields.includes(field)"
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+          >
+            <option value="否">否</option>
+            <option value="是">是</option>
+          </select>
+          <input
+            v-else
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+            required
+          />
         </label>
         <!-- 跨模块引用字段输入 -->
         <label v-for="ref in refFields" :key="ref" class="create-field">
@@ -109,6 +128,8 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import { fetchJson } from '@/api/client'
+import BatchStowPanel from '@/components/BatchStowPanel.vue'
+import LoadPlanVerifyPanel from '@/components/LoadPlanVerifyPanel.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -145,7 +166,13 @@ const refFieldMap: Record<string, string[]> = {
 }
 const refFields = computed(() => refFieldMap[meta.key] ?? [])
 
+// 运单的「海关封签」「可拆配」是开关而不是文本字段，登记时用是/否选择并给安全默认值。
+const flagFields = meta.key === 'cargo_manifest' ? ['海关封签', '可拆配'] : []
+
 // Pipeline 面板
+const pipelineData = ref<unknown>(null)
+const showPipeline = ref(false)
+
 const pipelineLabels: Record<string, { label: string; path: string }> = {
   voyage: { label: '航次全程跟踪', path: '/api/pipeline/voyage/' },
   vessel: { label: '船舶运营全景', path: '/api/pipeline/vessel/' },
@@ -166,7 +193,12 @@ async function loadPipeline(row: EntryRow) {
 }
 
 function openCreate() {
-  createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
+  createValues.value = Object.fromEntries(
+    meta.fields.map((field) => [
+      field,
+      flagFields.includes(field) ? (field === '可拆配' ? '是' : '否') : '',
+    ]),
+  )
   errorMessage.value = ''
   showCreate.value = true
 }

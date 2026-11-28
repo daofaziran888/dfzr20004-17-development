@@ -10,13 +10,19 @@ from app.seed import SEED_ROWS
 
 
 class Store:
+    # 装载拆配的舱容、回执和分舱明细是配载方案/货物运单的附属数据，
+    # 不单独作为业务模块出现在概览和导航里。
+    INTERNAL_MODULES = frozenset({"hold_capacity", "stow_receipt", "stow_allocation"})
+
     def __init__(self) -> None:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
 
     def module_names(self) -> list[str]:
-        return sorted(self._tables)
+        return sorted(
+            name for name in self._tables if name not in self.INTERNAL_MODULES
+        )
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])

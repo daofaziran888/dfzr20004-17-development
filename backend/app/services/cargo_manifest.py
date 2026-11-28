@@ -13,6 +13,7 @@ class CargoManifestService(BaseModuleService):
     OPERATION_TERM = "签收运单"
     LIST_FIELDS = ["货物品名", "托运重量", "装货港", "卸货港", "登记编号", "负责人", "生效版本", "备注说明"]
     REQUIRED_FIELDS = ["货物品名", "托运重量", "装货港", "卸货港"]
+    FLAG_FIELDS = ["海关封签", "可拆配"]
     STATUS_ORDER = ["草稿", "待确认", "已确认", "已撤回"]
     ACTION_RULES = {"签收运单": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = []
